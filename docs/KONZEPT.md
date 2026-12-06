@@ -1,6 +1,6 @@
 # WashRData: Konzept
 
-Stand: Version 0.2.18 (Programme und Erkennung), Dezember 2026.
+Stand: Version 0.2.19 (Programme und Erkennung), Dezember 2026.
 
 ## Ziel
 
@@ -331,7 +331,10 @@ ohne eigene Einstellung) und spielt ihn mit den Einstellungen des Geräts durch 
 (`engine/importer.py`), mit Ticks alle 30 s zwischen den gespeicherten Änderungen wie live. Gefundene
 Läufe kommen unbenannt in die Liste und zählen fürs Lernen der Endverzögerung; ein Lauf, der sich mit
 einem gespeicherten oder dem laufenden überschneidet, wird übersprungen, ein zweiter Import fügt also
-nichts hinzu. An der Verlaufsdatei eines echten Geschirrspülers fand der Import alle fünf Läufe mit
+nichts hinzu. Ist eine Programm-Entität eingestellt, benennt der Import auch schon gespeicherte, nicht
+von Hand benannte Läufe im Zeitraum mit dem Programm, das das Gerät für sie gemeldet hat; so lassen
+sich Läufe nachträglich benennen, die vor dem Einstellen der Entität erkannt oder importiert wurden.
+Die Meldung nennt beide Zahlen. An der Verlaufsdatei eines echten Geschirrspülers fand der Import alle fünf Läufe mit
 denselben Grenzen wie die Erkennung live.
 
 ## Entitäten, Dienste und Events
@@ -442,6 +445,7 @@ und `remaining_min`.
 | **0.2.16** | Neuer Gerätetyp Geschirrspüler: Der Lauf endet erst, wenn das Gerät nach dem Trocknen ausschaltet (an echten Läufen auf Sekunden genau wie die Fertig-Meldung des Geräts). Phasen Vorspülen, Heizen, Reinigen, Klarspülen, Trocknen als Sensor und farbig in der App. Restzeit ab jedem Heizende aus den Referenzen, ab dem Klarspülen auf etwa 2 Minuten genau. Getestet an echten Kurven |
 | **0.2.17** | Läufe aus dem Verlauf importieren (Optionen): findet frühere Läufe im Recorder-Verlauf des Leistungssensors, z. B. von vor der Einrichtung eines Geräts; schon gespeicherte werden übersprungen. Getestet an echten Geschirrspüler-Läufen und mit dem Recorder von Home Assistant |
 | **0.2.18** | Programm vom Gerät: Eine Entität, in der das Gerät sein Programm selbst meldet (z. B. das aktive Programm von Home Connect), benennt Läufe automatisch, mit lesbarem Namen („Eco 50“); Restzeit und Phasen kommen damit vom ersten Lauf an aus den richtigen Referenzen. Gilt auch beim Import aus dem Verlauf. Von Hand gesetzte Namen gehen vor |
+| **0.2.19** | Import aus dem Verlauf benennt auch schon gespeicherte Läufe mit dem Programm vom Gerät: Wer die Programm-Entität erst nach einem Import einstellt, importiert einfach noch einmal. Die Meldung nennt importierte und benannte Läufe |
 | **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung) |
 | **0.3 Zusatzsensoren und Benachrichtigungen** | Türkontakt (Ende bestätigen, Erinnerung „Wäsche noch drin“), Vibrationssensor (Pause oder Ende unterscheiden, Leistung allein reicht dafür nicht immer), Wasserzähler; Blueprints für Benachrichtigungen, Vorwarnung vor dem Ende |
 | **0.4 Kosten und Tarife** | Kosten pro Zyklus mit fester oder dynamischer Preis-Entität (Tibber, Nordpool, EPEX); Empfehlung für die günstigste Startzeit: Programmprofil mal Preiskurve; Startzeit nach PV-Prognose (Forecast.Solar, Solcast) |

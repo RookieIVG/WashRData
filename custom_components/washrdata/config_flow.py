@@ -178,8 +178,10 @@ class WashRDataOptionsFlow(OptionsFlowWithReload):
             return self.async_abort(reason="no_recorder")
         if user_input is not None:
             device = self.config_entry.runtime_data
-            added = await async_import_history(self.hass, device, float(user_input[CONF_DAYS]))
-            return self.async_abort(reason="imported", description_placeholders={"count": str(added)})
+            added, labelled = await async_import_history(self.hass, device, float(user_input[CONF_DAYS]))
+            return self.async_abort(
+                reason="imported", description_placeholders={"count": str(added), "labelled": str(labelled)}
+            )
         schema = vol.Schema(
             {
                 vol.Required(CONF_DAYS, default=10): selector.NumberSelector(

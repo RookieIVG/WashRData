@@ -99,7 +99,7 @@
       },
       "import_history": {
         "title": "Import runs from history",
-        "description": "Finds past runs in the recorded history of the power sensor, for example runs from before this device was set up. Runs already in the list are skipped. Home Assistant keeps history for 10 days unless configured otherwise (recorder: purge_keep_days). Name the imported runs in the app afterwards.",
+        "description": "Finds past runs in the recorded history of the power sensor, for example runs from before this device was set up. Runs already in the list are skipped, but get the program the appliance reported if a program entity is set. Home Assistant keeps history for 10 days unless configured otherwise (recorder: purge_keep_days). Name the imported runs in the app afterwards.",
         "data": {
           "days": "Days back"
         },
@@ -114,7 +114,7 @@
     },
     "abort": {
       "no_cycles": "No finished cycles yet.",
-      "imported": "{count} runs imported. Name them in the WashRData app so that phases, remaining time and recognition learn from them.",
+      "imported": "{count} runs imported, {labelled} stored runs named with the program the appliance reported. Name the others in the WashRData app so that phases, remaining time and recognition learn from them.",
       "no_recorder": "The recorder is not running, so there is no history to import.",
       "not_loaded": "The device is not loaded. Try again after restarting Home Assistant."
     }

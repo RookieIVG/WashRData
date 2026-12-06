@@ -74,7 +74,7 @@ async def test_import_runs_from_history(hass: HomeAssistant, freezer: FrozenDate
     result = await _import(hass, entry, 10)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "imported"
-    assert result["description_placeholders"] == {"count": "2"}
+    assert result["description_placeholders"] == {"count": "2", "labelled": "0"}
     history = entry.runtime_data.tracker.history
     assert len(history) == 2
     for cycle, finished in zip(history, FINISHED, strict=False):
@@ -89,4 +89,34 @@ async def test_import_runs_from_history(hass: HomeAssistant, freezer: FrozenDate
 
     # Again: nothing new.
     result = await _import(hass, entry, 10)
-    assert result["description_placeholders"] == {"count": "0"}
+    assert result["description_placeholders"] == {"count": "0", "labelled": "0"}
+
+
+async def test_reimport_names_stored_runs(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Imported before the program entity was set: importing again names the stored runs."""
+    await _record_runs(hass, freezer)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Dishwasher",
+        unique_id=POWER,
+        data={"name": "Dishwasher", CONF_DEVICE_TYPE: "dishwasher", CONF_POWER_SENSOR: POWER},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await _import(hass, entry, 10)
+    assert result["description_placeholders"] == {"count": "2", "labelled": "0"}
+    assert [c.program for c in entry.runtime_data.tracker.history] == [None, None]
+
+    # As the settings step does: new options, then a reload.
+    hass.config_entries.async_update_entry(entry, options={"program_entity": PROGRAM})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await _import(hass, entry, 10)
+    assert result["description_placeholders"] == {"count": "0", "labelled": "2"}
+    tracker = entry.runtime_data.tracker
+    assert [(c.program, c.program_source) for c in tracker.history] == [
+        ("Eco 50", "appliance"),
+        ("Quick 65", "appliance"),
+    ]
+    assert tracker.programs == ["Eco 50", "Quick 65"]

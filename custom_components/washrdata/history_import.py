@@ -20,8 +20,12 @@ def recorder_available(hass: HomeAssistant) -> bool:
     return "recorder" in hass.config.components
 
 
-async def async_import_history(hass: HomeAssistant, device: WashRDataDevice, days: float) -> int:
-    """Replay the last `days` of the power sensor's history; the number of cycles added."""
+async def async_import_history(hass: HomeAssistant, device: WashRDataDevice, days: float) -> tuple[int, int]:
+    """Replay the last `days` of the power sensor's history.
+
+    Returns the number of cycles added and of stored cycles newly named with
+    the program the appliance reported.
+    """
     # Imported here: the recorder is optional (after_dependencies).
     from homeassistant.components.recorder import get_instance, history
 
@@ -65,6 +69,16 @@ async def async_import_history(hass: HomeAssistant, device: WashRDataDevice, day
     for cycle in cycles:
         tracker.label_from_appliance(cycle, program_during(programs, cycle))
     added = tracker.import_cycles(cycles)
-    if added:
+    # Runs stored before the program entity was set (live or by an earlier
+    # import) get the program the appliance reported for them now.
+    labelled = 0
+    if programs:
+        new = {id(c) for c in cycles}
+        for cycle in tracker.history:
+            if id(cycle) in new or cycle.end is None or cycle.start < start.timestamp():
+                continue
+            if tracker.label_from_appliance(cycle, program_during(programs, cycle)):
+                labelled += 1
+    if added or labelled:
         device.changed(save_now=True)
-    return added
+    return added, labelled
