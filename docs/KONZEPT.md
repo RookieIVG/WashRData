@@ -1,6 +1,6 @@
 # WashRData: Konzept
 
-Stand: Version 0.2.16 (Programme und Erkennung), Dezember 2026.
+Stand: Version 0.2.17 (Programme und Erkennung), Dezember 2026.
 
 ## Ziel
 
@@ -325,6 +325,15 @@ ein gemeldeter Fehler wird zuerst als Test mit der Kurve aus der Datei nachgeste
 
 Gespeichert wird verzögert (30 s) und sofort am Zyklusende.
 
+**Import aus dem Verlauf.** Optionen > „Läufe aus dem Verlauf importieren“ liest den Verlauf des
+Leistungssensors aus dem Recorder (1 bis 60 Tage zurück, Standard 10, so lange behält Home Assistant ihn
+ohne eigene Einstellung) und spielt ihn mit den Einstellungen des Geräts durch einen frischen Detector
+(`engine/importer.py`), mit Ticks alle 30 s zwischen den gespeicherten Änderungen wie live. Gefundene
+Läufe kommen unbenannt in die Liste und zählen fürs Lernen der Endverzögerung; ein Lauf, der sich mit
+einem gespeicherten oder dem laufenden überschneidet, wird übersprungen, ein zweiter Import fügt also
+nichts hinzu. An der Verlaufsdatei eines echten Geschirrspülers fand der Import alle fünf Läufe mit
+denselben Grenzen wie die Erkennung live.
+
 ## Entitäten, Dienste und Events
 
 | Entität | Inhalt |
@@ -419,7 +428,8 @@ und `remaining_min`.
 | **0.2.14** | App: Nach der Rückkehr aus dem Hintergrund (iPhone) stand „[object Object]“, weil die Verbindung kurz weg war und die App nicht neu lud. Jetzt verständliche Meldung, die Daten bleiben sichtbar, und die App lädt von selbst neu (beim Zurückkehren, beim Wiederverbinden und mit wachsendem Abstand bis 30 s) |
 | **0.2.15** | Trockner meldet „fertig“ wieder pünktlich: Die Endverzögerung lernt aus der zweitlängsten Pause, eine einmalige lange Pause (Tür offen) zählt nicht mehr; fortgesetzte Läufe zählen sofort. App: Hinweis bei Waschläufen, die nach Energie und Heizdauer nicht zu ihrem Programm passen, mit Vorschlag des passenderen Programms. Getestet an echten Kurven |
 | **0.2.16** | Neuer Gerätetyp Geschirrspüler: Der Lauf endet erst, wenn das Gerät nach dem Trocknen ausschaltet (an echten Läufen auf Sekunden genau wie die Fertig-Meldung des Geräts). Phasen Vorspülen, Heizen, Reinigen, Klarspülen, Trocknen als Sensor und farbig in der App. Restzeit ab jedem Heizende aus den Referenzen, ab dem Klarspülen auf etwa 2 Minuten genau. Getestet an echten Kurven |
-| **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung); bei Bedarf Import alter Zyklen aus dem Recorder |
+| **0.2.17** | Läufe aus dem Verlauf importieren (Optionen): findet frühere Läufe im Recorder-Verlauf des Leistungssensors, z. B. von vor der Einrichtung eines Geräts; schon gespeicherte werden übersprungen. Getestet an echten Geschirrspüler-Läufen und mit dem Recorder von Home Assistant |
+| **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung) |
 | **0.3 Zusatzsensoren und Benachrichtigungen** | Türkontakt (Ende bestätigen, Erinnerung „Wäsche noch drin“), Vibrationssensor (Pause oder Ende unterscheiden, Leistung allein reicht dafür nicht immer), Wasserzähler; Blueprints für Benachrichtigungen, Vorwarnung vor dem Ende |
 | **0.4 Kosten und Tarife** | Kosten pro Zyklus mit fester oder dynamischer Preis-Entität (Tibber, Nordpool, EPEX); Empfehlung für die günstigste Startzeit: Programmprofil mal Preiskurve; Startzeit nach PV-Prognose (Forecast.Solar, Solcast) |
 | **0.5 Wartung und Wasser** | Erinnerungen nach Zyklen, kWh oder Zeit (Flusensieb, Entkalken, Trommelreinigung); Verschleiß erkennen, wenn die Kurve eines Programms über Monate abweicht (z. B. längere Heizphase durch Kalk); Wasserverbrauch pro Zyklus: gemessen mit Wasserzähler oder aus dem Programmprofil geschätzt |

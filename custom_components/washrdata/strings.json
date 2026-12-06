@@ -40,7 +40,8 @@
         "description": "What do you want to change?",
         "menu_options": {
           "settings": "Detection settings",
-          "cycles": "Edit cycles"
+          "cycles": "Edit cycles",
+          "import_history": "Import runs from history"
         }
       },
       "settings": {
@@ -93,6 +94,16 @@
           "cycles": "Edit another cycle",
           "done": "Done"
         }
+      },
+      "import_history": {
+        "title": "Import runs from history",
+        "description": "Finds past runs in the recorded history of the power sensor, for example runs from before this device was set up. Runs already in the list are skipped. Home Assistant keeps history for 10 days unless configured otherwise (recorder: purge_keep_days). Name the imported runs in the app afterwards.",
+        "data": {
+          "days": "Days back"
+        },
+        "data_description": {
+          "days": "How far back to search the history."
+        }
       }
     },
     "error": {
@@ -100,7 +111,10 @@
       "show_above_auto": "The display threshold must not be above the labelling threshold."
     },
     "abort": {
-      "no_cycles": "No finished cycles yet."
+      "no_cycles": "No finished cycles yet.",
+      "imported": "{count} runs imported. Name them in the WashRData app so that phases, remaining time and recognition learn from them.",
+      "no_recorder": "The recorder is not running, so there is no history to import.",
+      "not_loaded": "The device is not loaded. Try again after restarting Home Assistant."
     }
   },
   "selector": {

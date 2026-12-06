@@ -1,7 +1,7 @@
 {
   "domain": "washrdata",
   "name": "WashRData",
-  "after_dependencies": ["frontend"],
+  "after_dependencies": ["frontend", "recorder"],
   "codeowners": ["@RookieIVG"],
   "config_flow": true,
   "dependencies": ["http", "websocket_api"],
@@ -10,5 +10,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/RookieIVG/WashRData/issues",
   "requirements": [],
-  "version": "0.2.16"
+  "version": "0.2.17"
 }

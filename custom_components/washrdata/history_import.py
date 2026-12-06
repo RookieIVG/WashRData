@@ -1,0 +1,52 @@
+"""Import past cycles from the recorder's history of the power sensor."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from functools import partial
+from typing import TYPE_CHECKING
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .device import parse_power
+from .engine.importer import replay_history
+
+if TYPE_CHECKING:
+    from .device import WashRDataDevice
+
+
+def recorder_available(hass: HomeAssistant) -> bool:
+    return "recorder" in hass.config.components
+
+
+async def async_import_history(hass: HomeAssistant, device: WashRDataDevice, days: float) -> int:
+    """Replay the last `days` of the power sensor's history; the number of cycles added."""
+    # Imported here: the recorder is optional (after_dependencies).
+    from homeassistant.components.recorder import get_instance, history
+
+    end = dt_util.utcnow()
+    start = end - timedelta(days=days)
+    entity = device.power_entity
+    states = await get_instance(hass).async_add_executor_job(
+        partial(
+            history.state_changes_during_period,
+            hass,
+            start,
+            end,
+            entity,
+            no_attributes=False,
+            include_start_time_state=True,
+        )
+    )
+    samples = [(s.last_updated_timestamp, parse_power(s)) for s in states.get(entity, [])]
+    tracker = device.tracker
+    # A running cycle is live detection's; the replay stops where it began.
+    until = tracker.detector.cycle.start if tracker.detector.cycle else end.timestamp()
+    cycles = await hass.async_add_executor_job(
+        replay_history, device.config, samples, until, tracker.detector.learned
+    )
+    added = tracker.import_cycles(cycles)
+    if added:
+        device.changed(save_now=True)
+    return added

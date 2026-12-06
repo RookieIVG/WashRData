@@ -36,8 +36,10 @@ from .const import (
 )
 from .cycle_view import async_words, cycle_label, program_text, sparkline
 from .engine import CycleRecord, DeviceType
+from .history_import import async_import_history, recorder_available
 
 CONF_CYCLE = "cycle"
+CONF_DAYS = "days"
 CONF_PROGRAM = "program"
 
 
@@ -129,7 +131,7 @@ class WashRDataOptionsFlow(OptionsFlowWithReload):
     _cycle: CycleRecord | None = None
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "cycles"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "cycles", "import_history"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -163,6 +165,27 @@ class WashRDataOptionsFlow(OptionsFlowWithReload):
         )
         schema = self.add_suggested_values_to_schema(schema, user_input or dict(self.config_entry.options))
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
+
+    async def async_step_import_history(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Find past runs in the recorder's history of the power sensor."""
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        if not recorder_available(self.hass):
+            return self.async_abort(reason="no_recorder")
+        if user_input is not None:
+            device = self.config_entry.runtime_data
+            added = await async_import_history(self.hass, device, float(user_input[CONF_DAYS]))
+            return self.async_abort(reason="imported", description_placeholders={"count": str(added)})
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_DAYS, default=10): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=60, step=1, unit_of_measurement="d", mode=selector.NumberSelectorMode.BOX
+                    )
+                )
+            }
+        )
+        return self.async_show_form(step_id="import_history", data_schema=schema)
 
     def _history(self) -> list[CycleRecord]:
         if self.config_entry.state is not ConfigEntryState.LOADED:

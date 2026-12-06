@@ -40,7 +40,8 @@
         "description": "Was möchtest du ändern?",
         "menu_options": {
           "settings": "Erkennungseinstellungen",
-          "cycles": "Zyklen bearbeiten"
+          "cycles": "Zyklen bearbeiten",
+          "import_history": "Läufe aus dem Verlauf importieren"
         }
       },
       "settings": {
@@ -93,6 +94,16 @@
           "cycles": "Weiteren Zyklus bearbeiten",
           "done": "Fertig"
         }
+      },
+      "import_history": {
+        "title": "Läufe aus dem Verlauf importieren",
+        "description": "Sucht frühere Läufe im gespeicherten Verlauf des Leistungssensors, z. B. Läufe von vor der Einrichtung dieses Geräts. Läufe, die schon in der Liste stehen, werden übersprungen. Home Assistant behält den Verlauf 10 Tage, wenn nicht anders eingestellt (recorder: purge_keep_days). Benenne die importierten Läufe danach in der App.",
+        "data": {
+          "days": "Tage zurück"
+        },
+        "data_description": {
+          "days": "Wie weit der Verlauf durchsucht wird."
+        }
       }
     },
     "error": {
@@ -100,7 +111,10 @@
       "show_above_auto": "Die Anzeigeschwelle darf nicht über der Schwelle für die Selbstbenennung liegen."
     },
     "abort": {
-      "no_cycles": "Noch keine abgeschlossenen Zyklen."
+      "no_cycles": "Noch keine abgeschlossenen Zyklen.",
+      "imported": "{count} Läufe importiert. Benenne sie in der WashRData-App, damit Phasen, Restzeit und Erkennung aus ihnen lernen.",
+      "no_recorder": "Der Recorder läuft nicht, es gibt keinen Verlauf zum Importieren.",
+      "not_loaded": "Das Gerät ist nicht geladen. Nach einem Neustart von Home Assistant erneut versuchen."
     }
   },
   "selector": {

@@ -47,9 +47,11 @@ custom_components/washrdata/
     bursts.py        Knitterschutz-Drehungen am Zyklusende erkennen und abschneiden (Trockner)
     drying.py        Trockner: Kühlphase erkennen, Restzeit erst ab dort
     dishwasher.py    Geschirrspüler: Phasen aus Heizgruppen, Restzeit ab jedem Heizende
+    importer.py      Läufe aus einem gespeicherten Leistungsverlauf (Recorder) nachträglich finden
     phases.py        Phasen (Heizen, Waschen, Spülen, Schleudern; Trocknen, Kühlen), Restzeit ab Heizende
     plausibility.py  Benannte Waschläufe, die nach Energie und Heizdauer nicht zu ihrem Programm passen
   device.py          Adapter: Sensor-Events und Ticks -> Tracker, Events, Speicher
+  history_import.py  Optionen „Läufe aus dem Verlauf importieren“: Recorder lesen -> importer.py
   meter.py           Energiezähler der Steckdose: Energie eines beendeten Zyklus aus dem Zählerstand
   services.py        Dienste (label_cycle, create/rename/delete_program)
   diagnostics.py     Diagnose-Download mit allen Kurven

@@ -63,6 +63,11 @@ Zyklen bearbeiten** zeigt alle gespeicherten Läufe, neueste zuerst: Start, Daue
 wählen, Programm setzen oder einen neuen Namen eintippen, speichern. Danach gleich den nächsten
 Lauf bearbeiten oder fertig.
 
+**Frühere Läufe übernehmen:** **Konfigurieren > Läufe aus dem Verlauf importieren** sucht im
+gespeicherten Verlauf des Leistungssensors nach Läufen, z. B. von vor der Einrichtung des Geräts.
+Home Assistant behält den Verlauf standardmäßig 10 Tage (`recorder: purge_keep_days`). Läufe, die
+schon in der Liste stehen, werden übersprungen. Die importierten Läufe danach in der App benennen.
+
 - Ist die Erkennung sicher genug (Attribut `confidence` am Programm-Sensor), zeigen Programm,
   Restzeit, Fortschritt und Ende-Uhrzeit Werte. Die Auswahl zeigt das erkannte Programm.
 - Am Ende benennt WashRData sicher erkannte Läufe selbst (`program_source: auto`). So werden die

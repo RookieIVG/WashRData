@@ -333,6 +333,34 @@ class Tracker:
             self._invalidate()
         return trimmed
 
+    def import_cycles(self, cycles: list[CycleRecord]) -> int:
+        """Add cycles found in the stored power history (engine/importer.py).
+
+        A cycle that overlaps a stored one or the running one is skipped, so
+        importing twice adds nothing. Counted and learned from like live ones.
+        """
+        taken = [(c.start, c.end if c.end is not None else c.start) for c in self.history]
+        if self.detector.cycle is not None:
+            taken.append((self.detector.cycle.start, float("inf")))
+        added = 0
+        for cycle in cycles:
+            assert cycle.end is not None
+            if any(cycle.start < end and start < cycle.end for start, end in taken):
+                continue
+            self.history.append(cycle)
+            taken.append((cycle.start, cycle.end))
+            self.detector.cycle_count += 1
+            # Not through learn(): that one can be taken back for the last live cycle.
+            if not cycle.interrupted:
+                pauses = self.detector.learned.longest_pauses
+                pauses.extend([cycle.longest_pause] * (2 if cycle.resumed else 1))
+            added += 1
+        if added:
+            self.history.sort(key=lambda c: c.start)
+            self._trim()
+            self._invalidate()
+        return added
+
     def create_program(self, name: str) -> None:
         name = name.strip()
         if not name:
