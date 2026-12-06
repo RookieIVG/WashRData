@@ -54,6 +54,9 @@ export const STYLE = `
   .phase-spinning { --phase: var(--washrdata-spinning-color, #8e24aa); }
   .phase-drying { --phase: var(--washrdata-drying-color, #fb8c00); }
   .phase-cooling { --phase: var(--washrdata-cooling-color, #00897b); }
+  .phase-prewash { --phase: var(--washrdata-prewash-color, #90a4ae); }
+  .phase-cleaning { --phase: var(--washrdata-cleaning-color, #1e88e5); }
+  .phase-final_rinse { --phase: var(--washrdata-final-rinse-color, #00acc1); }
   .plot path.main[class*="phase-"] { stroke: var(--phase); }
   .key[class*="phase-"] { background: var(--phase); height: 8px; width: 8px; border-radius: 50%; display: inline-block; }
   .plot .ref { stroke: var(--secondary-text-color); stroke-width: 1.2; opacity: 0.45; }

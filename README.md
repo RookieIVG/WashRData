@@ -1,6 +1,6 @@
 # WashRData
 
-Home-Assistant-Integration, die Waschmaschine und Trockner über den Leistungssensor einer smarten
+Home-Assistant-Integration, die Waschmaschine, Trockner und Geschirrspüler über den Leistungssensor einer smarten
 Steckdose überwacht. Sie erkennt Start, Pausen und Ende eines Zyklus, misst Dauer und Energie und
 lernt aus den eigenen Zyklen, wie lange ein Programm ruhig sein kann, ohne fertig zu sein.
 
@@ -22,6 +22,8 @@ lernt aus den eigenen Zyklen, wie lange ein Programm ruhig sein kann, ohne ferti
   danach im 30-Sekunden-Takt weiterdreht: „fertig“ kommt, wenn das Trocknen fertig ist.
 - Programme lernen: Zyklen benennen, danach erkennt WashRData das Programm beim nächsten Lauf,
   zeigt Restzeit, Fortschritt und Ende-Uhrzeit und benennt sicher erkannte Läufe selbst.
+- Geschirrspüler: Vorspülen, Heizen, Reinigen, Klarspülen und Trocknen; „fertig“ erst, wenn das Gerät
+  nach dem Trocknen ausschaltet, mit Restzeit auch während der langen Trockenphase.
 - Funktioniert mit Steckdosen, die nur Änderungen melden; übersteht Neustarts mitten im Programm.
 - Nur lokal, keine Abhängigkeiten.
 
@@ -80,7 +82,7 @@ Lauf bearbeiten oder fertig.
 | `sensor.<name>_recognition_confidence` | Sicherheit der Erkennung im laufenden Zyklus (%) |
 | `sensor.<name>_recognition_accuracy` | Trefferquote der Erkennung (%), je Programm als Attribut |
 | `sensor.<name>_cycle_cost` / `_last_cycle_cost` | Kosten des laufenden bzw. letzten Zyklus (nur mit Strompreis) |
-| `sensor.<name>_phase` | Was die Maschine gerade macht: Wasser einlassen, Heizen, Waschen, Spülen, Schleudern; Trockner: Trocknen, Kühlen |
+| `sensor.<name>_phase` | Was die Maschine gerade macht: Wasser einlassen, Heizen, Waschen, Spülen, Schleudern; Trockner: Trocknen, Kühlen; Geschirrspüler: Vorspülen, Heizen, Reinigen, Klarspülen, Trocknen |
 | `sensor.<name>_time_remaining` | Restzeit (min); beim Trockner erst ab der Kühlphase, weil die Trockendauer von der Feuchte abhängt |
 | `sensor.<name>_expected_end` | Voraussichtliches Ende (Uhrzeit) |
 | `sensor.<name>_progress` | Fortschritt (%) |
@@ -157,7 +159,8 @@ In der Seitenleiste steht der Menüpunkt **WashRData**, für alle Benutzer. Er z
 
 - **Jetzt:** Zustand, Phase, Programm, Erkennung mit Sicherheit, Restzeit und die Kurve des laufenden
   Zyklus über den Referenzen des erkannten Programms, eingefärbt nach Phasen (Heizen rot, Waschen blau,
-  Spülen türkis, Schleudern lila; Trockner: Trocknen orange, Kühlen grün).
+  Spülen türkis, Schleudern lila; Trockner: Trocknen orange, Kühlen grün; Geschirrspüler: Vorspülen grau,
+  Reinigen blau, Klarspülen türkis).
 - **Erkennungsgenauigkeit:** Trefferquote gesamt und je Programm, mit Zahl der Referenzen.
 - **Zyklen:** alle gespeicherten Läufe mit Kurve, Programm (direkt änderbar, auch neu anlegen) und
   was die Erkennung gesagt hat (✓ Treffer, ✗ Fehler). Ein Klick auf den Lauf zeigt die große Kurve,

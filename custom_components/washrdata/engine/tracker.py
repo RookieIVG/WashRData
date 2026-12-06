@@ -8,6 +8,9 @@ from typing import Any
 
 from .bursts import cut_turns
 from .detector import CycleDetector
+from .dishwasher import expected_groups, heat_ends
+from .dishwasher import label as dish_label
+from .dishwasher import remaining as dish_remaining
 from .drying import cooling_time, remaining_while_cooling
 from .evaluation import select_references
 from .matching import MatchResult, ProgramMatcher, _Snapshot, resample
@@ -124,7 +127,9 @@ class Tracker:
         forced = cycle.program if cycle.program_source == LabelSource.MANUAL else None
         previous = self.match.program if self.match else None
         self.match = matcher.result(cycle.duration(ts), forced, self.config.show_confidence)
-        if self.config.sensor_drying and self.match and self.match.program:
+        if self.config.dishwasher and self.match and self.match.program:
+            self.match = self._dish_match(self.match, cycle, ts)
+        elif self.config.sensor_drying and self.match and self.match.program:
             self.match = self._drying_match(self.match, cycle, ts)
         elif self.match and self.match.program:
             self.match = self._washing_match(self.match, cycle, ts, phases)
@@ -151,6 +156,32 @@ class Tracker:
             phase="drying" if remaining is None else "cooling",
         )
 
+    def _dish_match(self, match: MatchResult, cycle: CycleRecord, ts: float) -> MatchResult:
+        """After a heating group the remaining time comes from the references'
+        time from the end of that group to the end (engine/dishwasher.py)."""
+        assert match.program is not None
+        elapsed = cycle.duration(ts)
+        remaining = dish_remaining(windows(cycle.trace, elapsed), elapsed, self.heat_ends(match.program))
+        if remaining is None:
+            return match
+        return replace(match, remaining_s=remaining, expected_duration_s=elapsed + remaining)
+
+    def heat_ends(self, program: str | None) -> list[list[float]]:
+        """Per reference of a dishwasher program: time from each heating group's end to the end."""
+        if program is None:
+            return []
+        out = []
+        for c in self.references().get(program, []):
+            key = ("heat_ends", c.id)
+            if key not in self._ref_cache:
+                self._ref_cache[key] = heat_ends(c)
+            out.append(self._ref_cache[key])
+        return out
+
+    def expected_groups(self) -> int | None:
+        """Heating groups of the recognised dishwasher program, if known."""
+        return expected_groups(self.heat_ends(self.match.program if self.match else None))
+
     def _washing_match(
         self, match: MatchResult, cycle: CycleRecord, ts: float, phases: list[Phase]
     ) -> MatchResult:
@@ -170,7 +201,9 @@ class Tracker:
         key = (cycle.id, int(elapsed // WINDOW_S))
         if key != self._phase_key:
             self._phase_key = key
-            if self.config.sensor_drying:
+            if self.config.dishwasher:
+                self._phases = dish_label(windows(cycle.trace, elapsed), self.expected_groups())
+            elif self.config.sensor_drying:
                 segs = cycle_segments(cycle, True, ts)
                 self._phases = [s.phase for s in segs]
             else:

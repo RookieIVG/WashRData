@@ -107,7 +107,8 @@
     "device_type": {
       "options": {
         "washer": "Waschmaschine",
-        "dryer": "Trockner"
+        "dryer": "Trockner",
+        "dishwasher": "Geschirrspüler"
       }
     },
     "cycle_view": {
@@ -233,7 +234,10 @@
         "load_failed": "Die Daten ließen sich nicht laden.",
         "retrying": "Neuer Versuch läuft …",
         "suspect": "Passt nicht zu den anderen Läufen von {program} (Energie oder Heizdauer). Richtig benannt?",
-        "suspect_better": "Passt nicht zu den anderen Läufen von {program} (Energie oder Heizdauer), eher zu {better}. Richtig benannt?"
+        "suspect_better": "Passt nicht zu den anderen Läufen von {program} (Energie oder Heizdauer), eher zu {better}. Richtig benannt?",
+        "phase_prewash": "Vorspülen",
+        "phase_cleaning": "Reinigen",
+        "phase_final_rinse": "Klarspülen"
       }
     }
   },
@@ -285,7 +289,10 @@
           "rinsing": "Spülen",
           "spinning": "Schleudern",
           "drying": "Trocknen",
-          "cooling": "Kühlen"
+          "cooling": "Kühlen",
+          "prewash": "Vorspülen",
+          "cleaning": "Reinigen",
+          "final_rinse": "Klarspülen"
         }
       },
       "program": {

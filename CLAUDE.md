@@ -46,6 +46,7 @@ custom_components/washrdata/
     split.py         Gespeicherten Lauf teilen (zwei Wäschen in einem), Ruhephasen als Trennstellen
     bursts.py        Knitterschutz-Drehungen am Zyklusende erkennen und abschneiden (Trockner)
     drying.py        Trockner: Kühlphase erkennen, Restzeit erst ab dort
+    dishwasher.py    Geschirrspüler: Phasen aus Heizgruppen, Restzeit ab jedem Heizende
     phases.py        Phasen (Heizen, Waschen, Spülen, Schleudern; Trocknen, Kühlen), Restzeit ab Heizende
     plausibility.py  Benannte Waschläufe, die nach Energie und Heizdauer nicht zu ihrem Programm passen
   device.py          Adapter: Sensor-Events und Ticks -> Tracker, Events, Speicher

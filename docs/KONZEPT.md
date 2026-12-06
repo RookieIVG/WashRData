@@ -1,10 +1,10 @@
 # WashRData: Konzept
 
-Stand: Version 0.2.15 (Programme und Erkennung), November 2026.
+Stand: Version 0.2.16 (Programme und Erkennung), Dezember 2026.
 
 ## Ziel
 
-WashRData überwacht Waschmaschine und Trockner über den Leistungssensor einer smarten Steckdose in
+WashRData überwacht Waschmaschine, Trockner und Geschirrspüler über den Leistungssensor einer smarten Steckdose in
 Home Assistant. Es erkennt Start, Pausen und Ende eines Zyklus und misst Dauer und Energie. Später
 kommen Programmerkennung, Restzeit, Kosten, Zusatzsensoren und Wartung dazu.
 
@@ -77,7 +77,9 @@ Dazwischen bleibt der vorige Zustand. Ein Display-Standby zwischen den Schwellen
 eine kurze Schwankung im Lauf beendet nichts. Bleibt die Leistung aber die ganze Endverzögerung lang unter
 der Startleistung, gilt sie als ruhig, ab dem Moment, an dem sie darunter fiel (an einer echten Kurve gefunden,
 0.2.13: eine Waschmaschine stand zwischen zwei Wäschen 22 Minuten bei genau der Stoppleistung von 4 W, und der
-erste Lauf endete nie; `tests/fixtures/washer_standby_band.json`).
+erste Lauf endete nie; `tests/fixtures/washer_standby_band.json`). Beim Geschirrspüler gilt diese Regel
+nicht (`band_standby`): Er trocknet bis zu zweieinhalb Stunden bei 3–4 W, also zwischen Stopp- (2 W) und
+Startleistung (8 W), und ist erst ausgeschaltet bei 1 W fertig.
 
 **Start über Energie.** Ein Zyklus beginnt erst, wenn die Aktivität genug Energie verbraucht hat
 (Waschmaschine 2 Wh, Trockner 5 Wh). Kurze Spitzen fallen so heraus. Als Startzeit gilt der Beginn der
@@ -284,6 +286,21 @@ abzüglich der schon gekühlten Zeit (`phase: cooling`). An den echten Läufen l
 Schnitt etwa 6 Minuten daneben, rund 15 Minuten vor dem Ende. Die Auswertung misst beim Trockner die
 Restzeit deshalb ab Beginn der Kühlphase statt bei 25/50/75 %.
 
+**Geschirrspüler.** An einem echten Gerät gefunden (`tests/fixtures/dishwasher.json`, vier Eco 50, ein
+Quick 65, mit der Fertig-Meldung des Geräts zum Vergleich): aus 1 W, eingeschaltet 3–4 W, Pumpe 20–50 W,
+Heizung etwa 2 kW in Blöcken von 5–15 Minuten. Ein Lauf endet, wenn die Leistung auf 1 W fällt; an allen
+fünf Läufen lag das Ende 5 bis 8 Sekunden neben der Fertig-Meldung des Geräts. `engine/dishwasher.py`
+teilt den Lauf in Vorspülen (Pumpe vor dem ersten Heizen), Heizen, Reinigen (Pumpe danach), Klarspülen
+(ab der letzten Heizgruppe) und Trocknen (die lange Ruhe bei wenigen Watt danach; kurze Pumpen- oder
+Lüfterstöße und das Öffnen der Tür beenden es nicht). Heizblöcke weniger als 6 Minuten auseinander sind
+eine Gruppe (Kurzprogramme heizen in Stößen). Welche Gruppe das Klarspülen ist, sagen die Referenzen des
+erkannten Programms (ein Intensivprogramm kann auch beim Vorspülen heizen); ohne Referenzen die zweite.
+Die Restzeit kommt ab dem Ende einer Heizgruppe aus der Zeit, die die Referenzen vom Ende derselben Gruppe
+bis zum Ende brauchten: Vom Ende des Klarspül-Heizens bis zum Ende brauchten alle vier Eco-50-Läufe
+145 Minuten, auf die Minute. Im Leave-one-out liegt die Restzeit ab dem ersten Heizen höchstens 8, ab dem
+Klarspülen höchstens 2 Minuten daneben. Die Kurvenanpassung allein könnte den Lauf in der langen, flachen
+Trockenphase nicht verorten.
+
 **Zusammenführen.** Umbenennen auf einen vorhandenen Namen führt beide Programme zusammen (Panel nach
 Rückfrage, Dienst `rename_program` mit `merge: true`, WebSocket `merge`). Die Läufe des einen werden
 Läufe des anderen, auch in `recognised` und `known_programs`.
@@ -318,7 +335,7 @@ Gespeichert wird verzögert (30 s) und sofort am Zyklusende.
 | `select.<name>_program` | Programm des laufenden, sonst des letzten Zyklus; Auswahl benennt ihn |
 | `sensor.<name>_recognition_confidence` | Sicherheit der Erkennung im laufenden Zyklus (%), Attribut `program` |
 | `sensor.<name>_recognition_accuracy` | Trefferquote der Erkennung (%), Attribute `cycles`, `hits`, `programs` |
-| `sensor.<name>_phase` | Phase des laufenden Zyklus: `filling`, `heating`, `washing`, `rinsing`, `spinning`; Trockner `drying`, `cooling` |
+| `sensor.<name>_phase` | Phase des laufenden Zyklus: `filling`, `heating`, `washing`, `rinsing`, `spinning`; Trockner `drying`, `cooling`; Geschirrspüler `prewash`, `heating`, `cleaning`, `final_rinse`, `drying` |
 | `sensor.<name>_cycle_cost`, `_last_cycle_cost` | Kosten des laufenden bzw. letzten Zyklus, nur mit Strompreis-Entität |
 | `sensor.<name>_time_remaining` | Restzeit (min) |
 | `sensor.<name>_expected_end` | Voraussichtliches Ende (Zeitstempel) |
@@ -401,11 +418,12 @@ und `remaining_min`.
 | **0.2.13** | Standby zwischen Stopp- und Startleistung beendet den Lauf, wenn er die ganze Endverzögerung anhält: zwei Wäschen mit 22 Minuten bei genau 4 W dazwischen wurden zu einem Lauf. Teilen bietet auch solche Standby-Strecken als Trennstelle an. Getestet an der gemeldeten Kurve |
 | **0.2.14** | App: Nach der Rückkehr aus dem Hintergrund (iPhone) stand „[object Object]“, weil die Verbindung kurz weg war und die App nicht neu lud. Jetzt verständliche Meldung, die Daten bleiben sichtbar, und die App lädt von selbst neu (beim Zurückkehren, beim Wiederverbinden und mit wachsendem Abstand bis 30 s) |
 | **0.2.15** | Trockner meldet „fertig“ wieder pünktlich: Die Endverzögerung lernt aus der zweitlängsten Pause, eine einmalige lange Pause (Tür offen) zählt nicht mehr; fortgesetzte Läufe zählen sofort. App: Hinweis bei Waschläufen, die nach Energie und Heizdauer nicht zu ihrem Programm passen, mit Vorschlag des passenderen Programms. Getestet an echten Kurven |
+| **0.2.16** | Neuer Gerätetyp Geschirrspüler: Der Lauf endet erst, wenn das Gerät nach dem Trocknen ausschaltet (an echten Läufen auf Sekunden genau wie die Fertig-Meldung des Geräts). Phasen Vorspülen, Heizen, Reinigen, Klarspülen, Trocknen als Sensor und farbig in der App. Restzeit ab jedem Heizende aus den Referenzen, ab dem Klarspülen auf etwa 2 Minuten genau. Getestet an echten Kurven |
 | **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung); bei Bedarf Import alter Zyklen aus dem Recorder |
 | **0.3 Zusatzsensoren und Benachrichtigungen** | Türkontakt (Ende bestätigen, Erinnerung „Wäsche noch drin“), Vibrationssensor (Pause oder Ende unterscheiden, Leistung allein reicht dafür nicht immer), Wasserzähler; Blueprints für Benachrichtigungen, Vorwarnung vor dem Ende |
 | **0.4 Kosten und Tarife** | Kosten pro Zyklus mit fester oder dynamischer Preis-Entität (Tibber, Nordpool, EPEX); Empfehlung für die günstigste Startzeit: Programmprofil mal Preiskurve; Startzeit nach PV-Prognose (Forecast.Solar, Solcast) |
 | **0.5 Wartung und Wasser** | Erinnerungen nach Zyklen, kWh oder Zeit (Flusensieb, Entkalken, Trommelreinigung); Verschleiß erkennen, wenn die Kurve eines Programms über Monate abweicht (z. B. längere Heizphase durch Kalk); Wasserverbrauch pro Zyklus: gemessen mit Wasserzähler oder aus dem Programmprofil geschätzt |
-| **später** | Spülmaschine, generischer Gerätetyp, Lovelace-Karte, Diagnose-Export, weitere Sprachen |
+| **später** | Generischer Gerätetyp, Lovelace-Karte, Diagnose-Export, weitere Sprachen |
 
 ## Qualität
 

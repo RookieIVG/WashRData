@@ -52,6 +52,10 @@ class Phase(StrEnum):
     # Dryers with sensor drying.
     DRYING = "drying"
     COOLING = "cooling"
+    # Dishwashers (engine/dishwasher.py); they dry too.
+    PREWASH = "prewash"
+    CLEANING = "cleaning"
+    FINAL_RINSE = "final_rinse"
 
 
 @dataclass(frozen=True)
@@ -194,9 +198,20 @@ def current_phase(cycle: CycleRecord, elapsed_s: float, sensor_drying: bool) -> 
     return segs[-1].phase if segs else None
 
 
-def cycle_segments(cycle: CycleRecord, sensor_drying: bool, now: float | None = None) -> list[Segment]:
-    """Phase segments of a cycle; a dryer has drying and then cooling (engine/drying.py)."""
+def cycle_segments(
+    cycle: CycleRecord,
+    sensor_drying: bool,
+    now: float | None = None,
+    dishwasher: bool = False,
+    expected: int | None = None,
+) -> list[Segment]:
+    """Phase segments of a cycle; a dryer has drying and then cooling (engine/drying.py),
+    a dishwasher its own phases (engine/dishwasher.py, `expected` heating groups)."""
     duration = cycle.duration(now)
+    if dishwasher:
+        from .dishwasher import label as dish_label  # imported here: it imports this module
+
+        return segments(dish_label(windows(cycle.trace, duration), expected))
     if not sensor_drying:
         return segments(label(windows(cycle.trace, duration)))
     watts = resample(cycle.trace, duration)

@@ -14,6 +14,7 @@ from typing import Any
 class DeviceType(StrEnum):
     WASHER = "washer"
     DRYER = "dryer"
+    DISHWASHER = "dishwasher"
 
 
 class State(StrEnum):
@@ -85,6 +86,12 @@ class DetectorConfig:
     # Sensor drying: the run time depends on the load, so the remaining time
     # is only given in the cooling phase at the end (engine/drying.py).
     sensor_drying: bool = False
+    # Power held between stop and start power for the end delay ends the
+    # cycle (standby in the band). A dishwasher dries for hours at 3-4 W,
+    # in the band, so for it the band counts as running.
+    band_standby: bool = True
+    # Dishwasher phases and remaining time (engine/dishwasher.py).
+    dishwasher: bool = False
 
     def with_overrides(self, overrides: dict[str, Any]) -> DetectorConfig:
         known = {f.name for f in fields(self)}
@@ -126,6 +133,28 @@ PRESETS: dict[DeviceType, DetectorConfig] = {
         anti_crease_idle_s=900.0,
         anti_crease_max_s=7200.0,
         unavailable_timeout_s=900.0,
+    ),
+    # Found on a real dishwasher (tests/fixtures/dishwasher.json): 1 W when
+    # off, 3-4 W while switched on, including a drying phase of one to two
+    # and a half hours after the last pumping; the pump draws 20-50 W.
+    DeviceType.DISHWASHER: DetectorConfig(
+        start_power_w=8.0,
+        stop_power_w=2.0,
+        start_energy_wh=2.0,
+        start_gap_s=120.0,
+        start_timeout_s=900.0,
+        end_delay_s=180.0,
+        max_end_delay_s=1800.0,
+        min_cycle_s=900.0,
+        resume_window_s=600.0,
+        finished_timeout_s=1800.0,
+        anti_crease=False,
+        burst_max_s=300.0,
+        anti_crease_idle_s=1800.0,
+        anti_crease_max_s=7200.0,
+        unavailable_timeout_s=900.0,
+        band_standby=False,
+        dishwasher=True,
     ),
 }
 

@@ -138,7 +138,8 @@ class CycleDetector:
         else:
             self._below_start_since = None
         if (
-            self._active
+            self.config.band_standby
+            and self._active
             and self._below_start_since is not None
             and ts - self._below_start_since >= self.end_delay
         ):

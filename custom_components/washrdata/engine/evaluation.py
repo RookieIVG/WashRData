@@ -15,6 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from statistics import mean, median
 
+from .dishwasher import heat_ends
+from .dishwasher import remaining as dish_remaining
 from .drying import cooling_time, remaining_while_cooling
 from .matching import MIN_POINTS, STEP_S, ProgramMatcher, resample
 from .model import CycleRecord, LabelSource
@@ -138,7 +140,10 @@ class Evaluation:
 
 
 def evaluate_cycle(
-    cycle: CycleRecord, references: dict[str, list[CycleRecord]], sensor_drying: bool = False
+    cycle: CycleRecord,
+    references: dict[str, list[CycleRecord]],
+    sensor_drying: bool = False,
+    dishwasher: bool = False,
 ) -> CycleEvaluation | None:
     """Replay one finished cycle; None without any usable reference.
 
@@ -155,9 +160,10 @@ def evaluate_cycle(
     duration = cycle.duration()
     # Dryers: remaining time only from the cooling phase, as live (engine/drying.py).
     cooling = [t for c in references.get(cycle.program, []) if (t := cooling_time(c)) is not None]
+    groups = [heat_ends(c) for c in references.get(cycle.program, [])] if dishwasher else []
     heating = (
         []
-        if sensor_drying
+        if sensor_drying or dishwasher
         else [t for c in references.get(cycle.program, []) if (t := heating_to_end(c)) is not None]
     )
     minutes: list[Minute] = []
@@ -167,7 +173,10 @@ def evaluate_cycle(
         free = matcher.result(elapsed)
         forced = matcher.result(elapsed, cycle.program)
         remaining = forced.remaining_s if forced else None
-        if sensor_drying:
+        if dishwasher:
+            anchored = dish_remaining(windows(running.trace, elapsed), elapsed, groups)
+            remaining = anchored if anchored is not None else remaining
+        elif sensor_drying:
             remaining = remaining_while_cooling(resample(running.trace, elapsed), elapsed, cooling)
         else:
             anchored = remaining_after_heating(label(windows(running.trace, elapsed)), elapsed, heating)
@@ -247,12 +256,18 @@ def _recommend(
     return min(show, auto), auto, None
 
 
-def evaluate(cycles: list[CycleRecord], programs: list[str], sensor_drying: bool = False) -> Evaluation:
+def evaluate(
+    cycles: list[CycleRecord], programs: list[str], sensor_drying: bool = False, dishwasher: bool = False
+) -> Evaluation:
     evals = [
         e
         for c in cycles
         if c.program and not c.interrupted
-        if (e := evaluate_cycle(c, select_references(cycles, programs, exclude=c.id), sensor_drying))
+        if (
+            e := evaluate_cycle(
+                c, select_references(cycles, programs, exclude=c.id), sensor_drying, dishwasher
+            )
+        )
         is not None
     ]
     rows = [_threshold_row(evals, t) for t in THRESHOLDS]

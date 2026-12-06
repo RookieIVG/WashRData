@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, OPT_AUTO_LABEL_CONFIDENCE, OPT_SHOW_CONFIDENCE, signal_update
 from .device import WashRDataDevice
-from .engine import CycleRecord, MatchResult
+from .engine import CycleRecord, DetectorConfig, MatchResult
 from .engine.evaluation import CycleEvaluation, Evaluation
 from .engine.matching import resample
 from .engine.phases import cycle_segments
@@ -60,11 +60,15 @@ def _evaluation_json(evaluation: Evaluation | None) -> dict[str, Any] | None:
     }
 
 
-def _phases(cycle: CycleRecord, sensor_drying: bool, now: float | None) -> list[list[Any]]:
+def _phases(
+    cycle: CycleRecord, config: DetectorConfig | None, now: float | None, expected: int | None
+) -> list[list[Any]]:
     """[phase, start min, end min] per phase segment, for the coloured curve."""
+    drying = bool(config and config.sensor_drying)
+    dishwasher = bool(config and config.dishwasher)
     return [
         [s.phase.value, round(s.start_s / 60, 2), round(s.end_s / 60, 2)]
-        for s in cycle_segments(cycle, sensor_drying, now)
+        for s in cycle_segments(cycle, drying, now, dishwasher, expected)
     ]
 
 
@@ -73,10 +77,11 @@ def cycle_json(
     references: set[str],
     now: float | None = None,
     evaluation: dict[str, Any] | None = None,
-    sensor_drying: bool = False,
+    config: DetectorConfig | None = None,
+    expected: int | None = None,
 ) -> dict[str, Any]:
     return {
-        "phases": _phases(cycle, sensor_drying, now),
+        "phases": _phases(cycle, config, now, expected),
         "id": cycle.id,
         "start": cycle.start,
         "end": cycle.end,
@@ -132,7 +137,9 @@ def live_json(device: WashRDataDevice) -> dict[str, Any]:
     return {
         "entry_id": device.entry.entry_id,
         "state": tracker.state.value,
-        "current": cycle_json(tracker.cycle, refs, now, sensor_drying=tracker.config.sensor_drying)
+        "current": cycle_json(
+            tracker.cycle, refs, now, config=tracker.config, expected=tracker.expected_groups()
+        )
         if tracker.cycle
         else None,
         "phase": tracker.phase.value if tracker.phase and tracker.cycle else None,
@@ -172,7 +179,7 @@ def device_json(device: WashRDataDevice) -> dict[str, Any]:
                 c,
                 refs,
                 evaluation=_cycle_evaluation(evaluated.get(c.id), config.show_confidence),
-                sensor_drying=config.sensor_drying,
+                config=config,
             )
             | {
                 "split_points": [[round(a), round(b)] for a, b in quiet_stretches(c, config)[:SPLIT_POINTS]],

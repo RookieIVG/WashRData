@@ -107,7 +107,8 @@
     "device_type": {
       "options": {
         "washer": "Washing machine",
-        "dryer": "Dryer"
+        "dryer": "Dryer",
+        "dishwasher": "Dishwasher"
       }
     },
     "cycle_view": {
@@ -233,7 +234,10 @@
         "load_failed": "Could not load the data.",
         "retrying": "Trying again …",
         "suspect": "Does not fit the other runs of {program} (energy or heating time). Labelled correctly?",
-        "suspect_better": "Does not fit the other runs of {program} (energy or heating time); fits {better} better. Labelled correctly?"
+        "suspect_better": "Does not fit the other runs of {program} (energy or heating time); fits {better} better. Labelled correctly?",
+        "phase_prewash": "Prewash",
+        "phase_cleaning": "Cleaning",
+        "phase_final_rinse": "Final rinse"
       }
     }
   },
@@ -285,7 +289,10 @@
           "rinsing": "Rinsing",
           "spinning": "Spinning",
           "drying": "Drying",
-          "cooling": "Cooling"
+          "cooling": "Cooling",
+          "prewash": "Prewash",
+          "cleaning": "Cleaning",
+          "final_rinse": "Final rinse"
         }
       },
       "program": {
