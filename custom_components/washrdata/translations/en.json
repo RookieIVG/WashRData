@@ -56,7 +56,8 @@
           "auto_label_confidence": "Label automatically from",
           "price_entity": "Energy price",
           "max_end_delay_min": "Maximum end delay",
-          "resume_window_min": "Resume window"
+          "resume_window_min": "Resume window",
+          "program_entity": "Program from the appliance"
         },
         "data_description": {
           "start_power_w": "At or above this power the appliance counts as active.",
@@ -67,7 +68,8 @@
           "auto_label_confidence": "Confidence at the end from which a run gets the program by itself. Not below the display threshold.",
           "price_entity": "Entity with the price per kWh, e.g. input_number.strompreis_energie. Prices in ct/kWh are converted. Leave empty for no cost.",
           "max_end_delay_min": "The learned end delay never goes above this. Lower it if separate runs are merged.",
-          "resume_window_min": "Activity this soon after the end continues the same cycle (e.g. a long soak). 0 turns it off. Lower it if you start the next wash quickly."
+          "resume_window_min": "Activity this soon after the end continues the same cycle (e.g. a long soak). 0 turns it off. Lower it if you start the next wash quickly.",
+          "program_entity": "Optional: entity in which the appliance itself reports the running program, e.g. the active program of its app integration (Home Connect and others). Runs are then named with it automatically. A name set by hand still wins."
         }
       },
       "cycles": {
@@ -130,7 +132,8 @@
         "none": "No program",
         "manual": "set by hand",
         "auto": "recognised",
-        "interrupted": "interrupted"
+        "interrupted": "interrupted",
+        "appliance": "from appliance"
       }
     },
     "panel": {
@@ -251,7 +254,8 @@
         "suspect_better": "Does not fit the other runs of {program} (energy or heating time); fits {better} better. Labelled correctly?",
         "phase_prewash": "Prewash",
         "phase_cleaning": "Cleaning",
-        "phase_final_rinse": "Final rinse"
+        "phase_final_rinse": "Final rinse",
+        "appliance": "from appliance"
       }
     }
   },

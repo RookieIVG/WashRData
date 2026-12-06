@@ -1,6 +1,6 @@
 # WashRData: Konzept
 
-Stand: Version 0.2.17 (Programme und Erkennung), Dezember 2026.
+Stand: Version 0.2.18 (Programme und Erkennung), Dezember 2026.
 
 ## Ziel
 
@@ -395,6 +395,18 @@ Steckdose) zählt weiter. Ohne Zählerstände vor dem Start oder bei mehr als de
 bleibt die integrierte Energie. Leistungssensor und Zähler lassen sich über „Neu konfigurieren“ ändern;
 der Eintrag behält Speicher, Läufe und Gelerntes, die eindeutige ID folgt dem Leistungssensor.
 
+**Programm vom Gerät.** Meldet das Gerät sein Programm selbst, z. B. über seine App-Integration
+(Home Connect: `select.<gerät>_aktives_programm`), lässt sich diese Entität in den Optionen als „Programm
+vom Gerät“ (`program_entity`, `select`, `sensor` oder `input_select`) eintragen. Solange das Gerät Leistung
+zieht, benennt sie den laufenden Zyklus (`program_source: appliance`, `engine/appliance.py`); die
+Erkennung wird dann wie bei einer Benennung von Hand auf dieses Programm festgelegt, Restzeit und
+Phasen kommen sofort aus seinen Referenzen. Nach dem Ende zählt sie nicht mehr: Home Connect setzt das
+aktive Programm dort auf `unknown`, und eine schon gewählte nächste Auswahl gehört nicht zum alten Lauf.
+Aus dem Schlüssel wird ein lesbarer Name („dishcare_dishwasher_program_eco_50“ → „Eco 50“); wer das
+Programm umbenennt, bekommt künftige Läufe unter dem neuen Namen (Alias des Schlüssels). Ein von Hand
+gesetzter Name geht vor. Der Import aus dem Verlauf liest auch den Verlauf dieser Entität und benennt
+importierte Läufe damit.
+
 **Kosten.** Mit einer Strompreis-Entität in den Optionen (`input_number`, `number` oder `sensor`, Preis
 pro kWh, ct/kWh wird umgerechnet) rechnet der Detector jedes Energie-Stück mit dem gerade gültigen
 Preis ab (`CycleRecord.cost`). Ein Preiswechsel während des Laufs gilt ab dann; solange der Preis
@@ -429,6 +441,7 @@ und `remaining_min`.
 | **0.2.15** | Trockner meldet „fertig“ wieder pünktlich: Die Endverzögerung lernt aus der zweitlängsten Pause, eine einmalige lange Pause (Tür offen) zählt nicht mehr; fortgesetzte Läufe zählen sofort. App: Hinweis bei Waschläufen, die nach Energie und Heizdauer nicht zu ihrem Programm passen, mit Vorschlag des passenderen Programms. Getestet an echten Kurven |
 | **0.2.16** | Neuer Gerätetyp Geschirrspüler: Der Lauf endet erst, wenn das Gerät nach dem Trocknen ausschaltet (an echten Läufen auf Sekunden genau wie die Fertig-Meldung des Geräts). Phasen Vorspülen, Heizen, Reinigen, Klarspülen, Trocknen als Sensor und farbig in der App. Restzeit ab jedem Heizende aus den Referenzen, ab dem Klarspülen auf etwa 2 Minuten genau. Getestet an echten Kurven |
 | **0.2.17** | Läufe aus dem Verlauf importieren (Optionen): findet frühere Läufe im Recorder-Verlauf des Leistungssensors, z. B. von vor der Einrichtung eines Geräts; schon gespeicherte werden übersprungen. Getestet an echten Geschirrspüler-Läufen und mit dem Recorder von Home Assistant |
+| **0.2.18** | Programm vom Gerät: Eine Entität, in der das Gerät sein Programm selbst meldet (z. B. das aktive Programm von Home Connect), benennt Läufe automatisch, mit lesbarem Namen („Eco 50“); Restzeit und Phasen kommen damit vom ersten Lauf an aus den richtigen Referenzen. Gilt auch beim Import aus dem Verlauf. Von Hand gesetzte Namen gehen vor |
 | **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung) |
 | **0.3 Zusatzsensoren und Benachrichtigungen** | Türkontakt (Ende bestätigen, Erinnerung „Wäsche noch drin“), Vibrationssensor (Pause oder Ende unterscheiden, Leistung allein reicht dafür nicht immer), Wasserzähler; Blueprints für Benachrichtigungen, Vorwarnung vor dem Ende |
 | **0.4 Kosten und Tarife** | Kosten pro Zyklus mit fester oder dynamischer Preis-Entität (Tibber, Nordpool, EPEX); Empfehlung für die günstigste Startzeit: Programmprofil mal Preiskurve; Startzeit nach PV-Prognose (Forecast.Solar, Solcast) |

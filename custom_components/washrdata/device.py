@@ -27,6 +27,7 @@ from .const import (
     DOMAIN,
     EVALUATION_DELAY_S,
     OPT_PRICE_ENTITY,
+    OPT_PROGRAM_ENTITY,
     SAVE_DELAY_S,
     STORAGE_VERSION,
     TICK_INTERVAL,
@@ -34,6 +35,7 @@ from .const import (
     signal_update,
 )
 from .engine import CycleDetector, CycleRecord, DeviceType, Event, EventKind, MatchResult, Tracker
+from .engine import State as CycleState
 from .engine.evaluation import Evaluation, evaluate, fill_missing
 from .meter import EnergyMeter, apply_meter, parse_energy
 
@@ -100,6 +102,7 @@ class WashRDataDevice:
         self.config = build_config(self.device_type, dict(entry.options))
         self.tracker = Tracker(self.config)
         self.price_entity: str | None = entry.options.get(OPT_PRICE_ENTITY)
+        self.program_entity: str | None = entry.options.get(OPT_PROGRAM_ENTITY)
         self.energy_entity: str | None = entry.data.get(CONF_ENERGY_SENSOR)
         self.meter = EnergyMeter()
         self.evaluation: Evaluation | None = None
@@ -139,6 +142,10 @@ class WashRDataDevice:
         if self.price_entity:
             self._unsubs.append(async_track_state_change_event(self.hass, self.price_entity, self._on_price))
             self.detector.price = parse_price(self.hass.states.get(self.price_entity))
+        if self.program_entity:
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, self.program_entity, self._on_program)
+            )
         self.schedule_evaluation()
         state = self.hass.states.get(self.power_entity)
         self._handle(self.tracker.update(dt_util.utcnow().timestamp(), parse_power(state)))
@@ -175,6 +182,23 @@ class WashRDataDevice:
         self.detector.price = parse_price(event.data["new_state"])
 
     @callback
+    def _on_program(self, event: HassEvent[EventStateChangedData]) -> None:
+        if self._take_program():
+            self.changed()
+
+    def _take_program(self) -> bool:
+        """Label the running cycle with the program the appliance reports.
+
+        Only while the appliance draws power: after the end the app may already
+        show the next selection, or no program at all.
+        """
+        cycle = self.detector.cycle
+        if not self.program_entity or cycle is None or self.detector.state != CycleState.RUNNING:
+            return False
+        state = self.hass.states.get(self.program_entity)
+        return self.tracker.label_from_appliance(cycle, state.state if state else None)
+
+    @callback
     def _on_tick(self, now: datetime) -> None:
         self._handle(self.tracker.tick(now.timestamp()))
 
@@ -190,6 +214,12 @@ class WashRDataDevice:
 
     @callback
     def _handle(self, events: list[Event]) -> None:
+        if (
+            self.program_entity
+            and self.tracker.cycle is not None
+            and self.tracker.cycle.program_source is None
+        ):
+            self._take_program()
         for event in events:
             if event.kind == EventKind.FINISHED and event.cycle is not None and self.energy_entity:
                 apply_meter(event.cycle, self.detector, self.meter, dt_util.utcnow().timestamp())

@@ -56,7 +56,8 @@
           "auto_label_confidence": "Selbst benennen ab",
           "price_entity": "Strompreis",
           "max_end_delay_min": "Maximale Endverzögerung",
-          "resume_window_min": "Zeitfenster zum Fortsetzen"
+          "resume_window_min": "Zeitfenster zum Fortsetzen",
+          "program_entity": "Programm vom Gerät"
         },
         "data_description": {
           "start_power_w": "Ab dieser Leistung gilt das Gerät als aktiv.",
@@ -67,7 +68,8 @@
           "auto_label_confidence": "Sicherheit am Ende, ab der ein Lauf das Programm selbst bekommt. Nicht unter der Anzeigeschwelle.",
           "price_entity": "Entität mit dem Preis pro kWh, z. B. input_number.strompreis_energie. Preise in ct/kWh werden umgerechnet. Leer lassen für keine Kosten.",
           "max_end_delay_min": "Höher steigt die gelernte Endverzögerung nie. Niedriger stellen, wenn getrennte Läufe zusammengelegt werden.",
-          "resume_window_min": "Aktivität so kurz nach dem Ende setzt denselben Zyklus fort (z. B. langes Einweichen). 0 schaltet das ab. Niedriger stellen, wenn du die nächste Wäsche schnell startest."
+          "resume_window_min": "Aktivität so kurz nach dem Ende setzt denselben Zyklus fort (z. B. langes Einweichen). 0 schaltet das ab. Niedriger stellen, wenn du die nächste Wäsche schnell startest.",
+          "program_entity": "Optional: Entität, in der das Gerät selbst das laufende Programm meldet, z. B. das aktive Programm seiner App-Integration (Home Connect u. a.). Läufe werden dann automatisch damit benannt. Ein von Hand gesetzter Name geht weiter vor."
         }
       },
       "cycles": {
@@ -130,7 +132,8 @@
         "none": "Kein Programm",
         "manual": "von Hand",
         "auto": "erkannt",
-        "interrupted": "abgebrochen"
+        "interrupted": "abgebrochen",
+        "appliance": "vom Gerät"
       }
     },
     "panel": {
@@ -251,7 +254,8 @@
         "suspect_better": "Passt nicht zu den anderen Läufen von {program} (Energie oder Heizdauer), eher zu {better}. Richtig benannt?",
         "phase_prewash": "Vorspülen",
         "phase_cleaning": "Reinigen",
-        "phase_final_rinse": "Klarspülen"
+        "phase_final_rinse": "Klarspülen",
+        "appliance": "vom Gerät"
       }
     }
   },

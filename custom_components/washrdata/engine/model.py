@@ -38,6 +38,12 @@ class EventKind(StrEnum):
 class LabelSource(StrEnum):
     MANUAL = "manual"
     AUTO = "auto"
+    # Reported by the appliance (engine/appliance.py); trusted like a manual label.
+    APPLIANCE = "appliance"
+
+
+# Labels that are taken as true: recognition is forced to them, they are preferred references.
+TRUSTED_SOURCES = frozenset({LabelSource.MANUAL, LabelSource.APPLIANCE})
 
 
 ACTIVE_STATES = frozenset({State.RUNNING, State.PAUSED})

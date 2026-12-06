@@ -48,6 +48,7 @@ custom_components/washrdata/
     drying.py        Trockner: Kühlphase erkennen, Restzeit erst ab dort
     dishwasher.py    Geschirrspüler: Phasen aus Heizgruppen, Restzeit ab jedem Heizende
     importer.py      Läufe aus einem gespeicherten Leistungsverlauf (Recorder) nachträglich finden
+    appliance.py     Programm, das das Gerät selbst meldet (z. B. Home Connect): lesbarer Name, Alias
     phases.py        Phasen (Heizen, Waschen, Spülen, Schleudern; Trocknen, Kühlen), Restzeit ab Heizende
     plausibility.py  Benannte Waschläufe, die nach Energie und Heizdauer nicht zu ihrem Programm passen
   device.py          Adapter: Sensor-Events und Ticks -> Tracker, Events, Speicher

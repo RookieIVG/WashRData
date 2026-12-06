@@ -48,3 +48,47 @@ async def test_dishwasher_run(hass: HomeAssistant, freezer: FrozenDateTimeFactor
     assert hass.states.get("sensor.dishwasher_state").state == "finished"
     duration = float(hass.states.get("sensor.dishwasher_last_cycle_duration").state)
     assert abs(duration - FINISHED[0] / 60) < 1.5
+
+
+PROGRAM = "select.dishwasher_active_program"
+ECO_KEY = "dishcare_dishwasher_program_eco_50"
+
+
+async def test_program_from_the_appliance(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The appliance's active program names the run; it is gone again at the end."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Dishwasher",
+        unique_id=POWER,
+        data={"name": "Dishwasher", CONF_DEVICE_TYPE: "dishwasher", CONF_POWER_SENSOR: POWER},
+        options={"program_entity": PROGRAM},
+    )
+    entry.add_to_hass(hass)
+    hass.states.async_set(POWER, "1.0", W)
+    hass.states.async_set(PROGRAM, "unknown")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    cycle = ECO[0]
+    trace = [*cycle.trace, (cycle.duration(), 1.0)]
+    k = 0
+    for t in range(0, int(cycle.duration()) + 10 * 60, STEP_S):
+        while k < len(trace) and trace[k][0] <= t:
+            hass.states.async_set(POWER, str(trace[k][1]), W)
+            k += 1
+        if t == 60:
+            hass.states.async_set(PROGRAM, ECO_KEY)
+        if t == int(cycle.duration()) + 30:
+            hass.states.async_set(PROGRAM, "unknown")
+        freezer.tick(timedelta(seconds=STEP_S))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        if t == 30 * 60:
+            # Named while it runs: recognition is forced to it.
+            running = entry.runtime_data.tracker.cycle
+            assert running is not None and running.program == "Eco 50"
+
+    tracker = entry.runtime_data.tracker
+    assert tracker.programs == ["Eco 50"]
+    last = tracker.history[-1]
+    assert (last.program, last.program_source) == ("Eco 50", "appliance")

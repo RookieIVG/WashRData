@@ -28,6 +28,7 @@ from .const import (
     OPT_END_DELAY_MIN,
     OPT_MAX_END_DELAY_MIN,
     OPT_PRICE_ENTITY,
+    OPT_PROGRAM_ENTITY,
     OPT_RESUME_WINDOW_MIN,
     OPT_SHOW_CONFIDENCE,
     OPT_START_POWER,
@@ -160,6 +161,9 @@ class WashRDataOptionsFlow(OptionsFlowWithReload):
                 ): _percent(),
                 vol.Optional(OPT_PRICE_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain=["input_number", "number", "sensor"])
+                ),
+                vol.Optional(OPT_PROGRAM_ENTITY): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["select", "sensor", "input_select"])
                 ),
             }
         )

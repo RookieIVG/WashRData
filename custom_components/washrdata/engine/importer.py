@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from copy import deepcopy
 
+from .appliance import valid_program
 from .detector import CycleDetector
 from .learning import LearnedStats
 from .model import CycleRecord, DetectorConfig, EventKind
@@ -60,3 +61,24 @@ def replay_history(
         (c for c in found.values() if c.end is not None and c.end <= until and c is not detector.cycle),
         key=lambda c: c.start,
     )
+
+
+# The appliance may report its program a little after the power rises.
+PROGRAM_LEAD_S = 600.0
+
+
+def program_during(states: Sequence[tuple[float, str]], cycle: CycleRecord) -> str | None:
+    """The program the appliance reported for a cycle, from the program
+    entity's history (oldest first): the first one set soon after the start,
+    else the one held at the start."""
+    assert cycle.end is not None
+    held: str | None = None
+    for ts, state in states:
+        if ts <= cycle.start:
+            held = state if valid_program(state) else None
+        elif ts < min(cycle.end, cycle.start + PROGRAM_LEAD_S):
+            if valid_program(state):
+                return state
+        else:
+            break
+    return held

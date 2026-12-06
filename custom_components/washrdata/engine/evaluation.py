@@ -19,7 +19,7 @@ from .dishwasher import heat_ends
 from .dishwasher import remaining as dish_remaining
 from .drying import cooling_time, remaining_while_cooling
 from .matching import MIN_POINTS, STEP_S, ProgramMatcher, resample
-from .model import CycleRecord, LabelSource
+from .model import TRUSTED_SOURCES, CycleRecord
 from .phases import heating_to_end, label, remaining_after_heating, windows
 
 REFS_PER_PROGRAM = 5
@@ -42,7 +42,7 @@ def select_references(
     refs: dict[str, list[CycleRecord]] = {}
     for program in programs:
         labelled = [c for c in cycles if c.program == program and not c.interrupted and c.id != exclude]
-        labelled.sort(key=lambda c: (c.program_source == LabelSource.MANUAL, c.start), reverse=True)
+        labelled.sort(key=lambda c: (c.program_source in TRUSTED_SOURCES, c.start), reverse=True)
         if labelled:
             refs[program] = labelled[:REFS_PER_PROGRAM]
     return refs

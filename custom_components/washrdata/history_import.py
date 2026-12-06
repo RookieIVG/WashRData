@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .device import parse_power
-from .engine.importer import replay_history
+from .engine.importer import program_during, replay_history
 
 if TYPE_CHECKING:
     from .device import WashRDataDevice
@@ -40,12 +40,30 @@ async def async_import_history(hass: HomeAssistant, device: WashRDataDevice, day
         )
     )
     samples = [(s.last_updated_timestamp, parse_power(s)) for s in states.get(entity, [])]
+    programs: list[tuple[float, str]] = []
+    if device.program_entity:
+        program_states = await get_instance(hass).async_add_executor_job(
+            partial(
+                history.state_changes_during_period,
+                hass,
+                start,
+                end,
+                device.program_entity,
+                no_attributes=True,
+                include_start_time_state=True,
+            )
+        )
+        programs = [
+            (s.last_updated_timestamp, s.state) for s in program_states.get(device.program_entity, [])
+        ]
     tracker = device.tracker
     # A running cycle is live detection's; the replay stops where it began.
     until = tracker.detector.cycle.start if tracker.detector.cycle else end.timestamp()
     cycles = await hass.async_add_executor_job(
         replay_history, device.config, samples, until, tracker.detector.learned
     )
+    for cycle in cycles:
+        tracker.label_from_appliance(cycle, program_during(programs, cycle))
     added = tracker.import_cycles(cycles)
     if added:
         device.changed(save_now=True)

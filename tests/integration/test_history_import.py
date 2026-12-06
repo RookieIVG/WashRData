@@ -18,6 +18,9 @@ from tests.engine.test_dishwasher import CYCLES, FINISHED
 from .conftest import POWER
 
 W = {"unit_of_measurement": "W"}
+PROGRAM = "select.dishwasher_active_program"
+ECO_KEY = "dishcare_dishwasher_program_eco_50"
+QUICK_KEY = "dishcare_dishwasher_program_quick_65"
 
 
 @pytest.fixture(autouse=True)
@@ -26,16 +29,21 @@ def auto_enable_custom_integrations(recorder_mock: Recorder, enable_custom_integ
 
 
 async def _record_runs(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    """Two real dishwasher runs written as power states, before the device exists."""
+    """Two real dishwasher runs written as power states, before the device exists,
+    with the program the appliance reported a few seconds after each start."""
     hass.states.async_set(POWER, "1.0", W)
-    for cycle in CYCLES[:2]:
+    hass.states.async_set(PROGRAM, "unknown")
+    for cycle, key in zip(CYCLES[:2], (ECO_KEY, QUICK_KEY), strict=True):
         freezer.tick(timedelta(hours=2))
         last = 0.0
         for t, w in [*cycle.trace, (cycle.duration(), 1.0)]:
             freezer.tick(timedelta(seconds=t - last))
             last = t
             hass.states.async_set(POWER, str(w), W)
+            if t == cycle.trace[1][0]:
+                hass.states.async_set(PROGRAM, key)
             await hass.async_block_till_done()
+        hass.states.async_set(PROGRAM, "unknown")
     freezer.tick(timedelta(hours=1))
     await async_wait_recording_done(hass)
 
@@ -56,6 +64,7 @@ async def test_import_runs_from_history(hass: HomeAssistant, freezer: FrozenDate
         title="Dishwasher",
         unique_id=POWER,
         data={"name": "Dishwasher", CONF_DEVICE_TYPE: "dishwasher", CONF_POWER_SENSOR: POWER},
+        options={"program_entity": PROGRAM},
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -70,6 +79,11 @@ async def test_import_runs_from_history(hass: HomeAssistant, freezer: FrozenDate
     assert len(history) == 2
     for cycle, finished in zip(history, FINISHED, strict=False):
         assert abs(cycle.duration() - finished) < 60
+    # Named with the program the appliance reported (the second run is shown as Quick here).
+    assert [(c.program, c.program_source) for c in history] == [
+        ("Eco 50", "appliance"),
+        ("Quick 65", "appliance"),
+    ]
     await hass.async_block_till_done()
     assert hass.states.get("sensor.dishwasher_cycle_count").state == "2"
 

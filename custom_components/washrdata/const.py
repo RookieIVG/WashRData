@@ -34,6 +34,8 @@ OPT_SHOW_CONFIDENCE = "show_confidence"
 OPT_AUTO_LABEL_CONFIDENCE = "auto_label_confidence"
 # Entity with the energy price per kWh (input_number, number or sensor).
 OPT_PRICE_ENTITY = "price_entity"
+# Entity with the program the appliance itself reports (select or sensor).
+OPT_PROGRAM_ENTITY = "program_entity"
 
 # Leave-one-out evaluation runs this long after the last change.
 EVALUATION_DELAY_S = 30

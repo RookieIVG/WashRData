@@ -63,6 +63,11 @@ Zyklen bearbeiten** zeigt alle gespeicherten Läufe, neueste zuerst: Start, Daue
 wählen, Programm setzen oder einen neuen Namen eintippen, speichern. Danach gleich den nächsten
 Lauf bearbeiten oder fertig.
 
+**Programm vom Gerät:** Meldet dein Gerät sein Programm selbst, z. B. über Home Connect
+(`select.<gerät>_aktives_programm`), trag diese Entität unter **Konfigurieren > Erkennungseinstellungen >
+Programm vom Gerät** ein. Dann benennt WashRData jeden Lauf automatisch damit („Eco 50“), auch beim
+Import aus dem Verlauf. Umbenennen in der App geht, künftige Läufe kommen dann unter dem neuen Namen.
+
 **Frühere Läufe übernehmen:** **Konfigurieren > Läufe aus dem Verlauf importieren** sucht im
 gespeicherten Verlauf des Leistungssensors nach Läufen, z. B. von vor der Einrichtung des Geräts.
 Home Assistant behält den Verlauf standardmäßig 10 Tage (`recorder: purge_keep_days`). Läufe, die

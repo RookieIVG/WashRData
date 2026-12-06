@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
+from .appliance import program_name, valid_program
 from .bursts import cut_turns
 from .detector import CycleDetector
 from .dishwasher import expected_groups, heat_ends
@@ -14,7 +15,7 @@ from .dishwasher import remaining as dish_remaining
 from .drying import cooling_time, remaining_while_cooling
 from .evaluation import select_references
 from .matching import MatchResult, ProgramMatcher, _Snapshot, resample
-from .model import CycleRecord, DetectorConfig, Event, EventKind, LabelSource, State
+from .model import TRUSTED_SOURCES, CycleRecord, DetectorConfig, Event, EventKind, LabelSource, State
 from .phases import WINDOW_S, Phase, cycle_segments, heating_to_end, label, remaining_after_heating, windows
 from .split import split_cycle
 
@@ -64,6 +65,8 @@ class Tracker:
     ) -> None:
         self.detector = detector or CycleDetector(config)
         self.programs: list[str] = list(programs or [])
+        # Program keys reported by the appliance -> program name (engine/appliance.py).
+        self.program_aliases: dict[str, str] = {}
         self.history: list[CycleRecord] = list(history or [])
         self.match: MatchResult | None = None
         self._matcher: ProgramMatcher | None = None
@@ -124,7 +127,7 @@ class Tracker:
         else:
             self._checkpoint = None
         matcher.update(cycle, ts)
-        forced = cycle.program if cycle.program_source == LabelSource.MANUAL else None
+        forced = cycle.program if cycle.program_source in TRUSTED_SOURCES else None
         previous = self.match.program if self.match else None
         self.match = matcher.result(cycle.duration(ts), forced, self.config.show_confidence)
         if self.config.dishwasher and self.match and self.match.program:
@@ -297,6 +300,25 @@ class Tracker:
             self._invalidate()
         return cycle
 
+    def label_from_appliance(self, cycle: CycleRecord, raw: str | None) -> bool:
+        """Label a cycle with the program the appliance reports; a label by hand wins.
+
+        Returns whether the label changed.
+        """
+        if not valid_program(raw) or cycle.program_source == LabelSource.MANUAL:
+            return False
+        assert raw is not None
+        key = raw.strip()
+        name = self.program_aliases.setdefault(key, program_name(key))
+        if cycle.program == name and cycle.program_source == LabelSource.APPLIANCE:
+            return False
+        self.create_program(name)
+        cycle.program = name
+        cycle.program_source = LabelSource.APPLIANCE
+        if cycle is not self.detector.cycle:
+            self._invalidate()
+        return True
+
     def split(self, cycle_id: str, at_s: float) -> tuple[CycleRecord, CycleRecord]:
         """Split a stored cycle at `at_s` seconds after its start; both parts are unlabelled.
 
@@ -385,6 +407,8 @@ class Tracker:
             self.programs.remove(old)
         else:
             self.programs[self.programs.index(old)] = new
+        # Runs the appliance reports under the old name keep coming under the new one.
+        self.program_aliases = {k: new if v == old else v for k, v in self.program_aliases.items()}
         for c in self._all_cycles():
             if c.program == old:
                 c.program = new
@@ -397,6 +421,7 @@ class Tracker:
         if name not in self.programs:
             raise KeyError(name)
         self.programs.remove(name)
+        self.program_aliases = {k: v for k, v in self.program_aliases.items() if v != name}
         for c in self._all_cycles():
             if c.program == name:
                 c.program = None
@@ -441,14 +466,17 @@ class Tracker:
         return {
             "detector": self.detector.to_dict(),
             "programs": list(self.programs),
+            "program_aliases": dict(self.program_aliases),
             "cycles": [c.to_dict() for c in self.history],
         }
 
     @classmethod
     def from_dict(cls, config: DetectorConfig, data: dict[str, Any]) -> Tracker:
-        return cls(
+        tracker = cls(
             config,
             detector=CycleDetector.from_dict(config, data.get("detector", {})),
             programs=data.get("programs", []),
             history=[CycleRecord.from_dict(c) for c in data.get("cycles", [])],
         )
+        tracker.program_aliases = dict(data.get("program_aliases", {}))
+        return tracker

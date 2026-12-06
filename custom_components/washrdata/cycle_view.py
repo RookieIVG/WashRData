@@ -13,7 +13,7 @@ from .engine import CycleRecord, LabelSource
 
 BARS = "▁▂▃▄▅▆▇█"
 # Words the cycle labels need, from the "cycle_view" selector translations.
-WORDS = (NO_PROGRAM, "manual", "auto", "interrupted")
+WORDS = (NO_PROGRAM, "manual", "auto", "appliance", "interrupted")
 
 
 def sparkline(cycle: CycleRecord, width: int) -> str:
@@ -63,6 +63,8 @@ def program_text(cycle: CycleRecord, words: dict[str, str], language: str) -> st
         return words[NO_PROGRAM]
     if cycle.program_source == LabelSource.MANUAL:
         return f"{cycle.program} ({words['manual']})"
+    if cycle.program_source == LabelSource.APPLIANCE:
+        return f"{cycle.program} ({words['appliance']})"
     if cycle.match_confidence is not None:
         percent = _number(cycle.match_confidence * 100, 0, language)
         return f"{cycle.program} ({words['auto']}, {percent} %)"
