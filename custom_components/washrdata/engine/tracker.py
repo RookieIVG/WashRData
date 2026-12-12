@@ -13,7 +13,7 @@ from .dishwasher import expected_groups, heat_ends
 from .dishwasher import label as dish_label
 from .dishwasher import remaining as dish_remaining
 from .drying import cooling_time, remaining_while_cooling
-from .evaluation import select_references
+from .evaluation import TIMING_REFS_PER_PROGRAM, select_references
 from .matching import MatchResult, ProgramMatcher, _Snapshot, resample
 from .model import TRUSTED_SOURCES, CycleRecord, DetectorConfig, Event, EventKind, LabelSource, State
 from .phases import WINDOW_S, Phase, cycle_segments, heating_to_end, label, remaining_after_heating, windows
@@ -174,6 +174,9 @@ class Tracker:
         if program is None:
             return []
         out = []
+        # Groups are matched by their number, so variants of a program with
+        # more or fewer heating groups must not outvote each other: the
+        # curve references, not more.
         for c in self.references().get(program, []):
             key = ("heat_ends", c.id)
             if key not in self._ref_cache:
@@ -222,7 +225,7 @@ class Tracker:
     ) -> list[float]:
         """A per-reference time (cooling, heating to end), measured once per cycle."""
         times = []
-        for c in self.references().get(program, []):
+        for c in self.timing_references().get(program, []):
             key = (kind, c.id)
             if key not in self._ref_cache:
                 self._ref_cache[key] = measure(c)
@@ -276,6 +279,10 @@ class Tracker:
 
     def references(self) -> dict[str, list[CycleRecord]]:
         return select_references(self.history, self.programs)
+
+    def timing_references(self) -> dict[str, list[CycleRecord]]:
+        """References for times measured on runs (heating to end, cooling): more of them."""
+        return select_references(self.history, self.programs, limit=TIMING_REFS_PER_PROGRAM)
 
     def find_cycle(self, target: str) -> CycleRecord | None:
         if target == CURRENT:

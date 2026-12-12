@@ -1,12 +1,15 @@
 """A labelled wash that does not fit the other runs of its program.
 
-Runs of one washing machine program draw about the same energy and heat
-about as long; the inflow temperature moves both by a quarter at most. A
-run far outside that is most likely labelled wrongly (found on real runs:
+Runs of one washing machine program draw about the same energy, heat about
+as long and run about as long; the inflow temperature moves energy and
+heating by a quarter at most. A run far outside that is most likely
+labelled wrongly (found on real runs:
 two "Super Speed 40" heated 6 and 8 minutes against 16-24 for the other
 nine, and drew 0.28 and 0.35 against 0.60-0.92 kWh; they were Super Speed
 30). A wrong label spoils the references and the remaining time, so the
-panel points such runs out, with the program they fit better.
+panel points such runs out, with the program they fit better. The run time
+keeps that suggestion sensible: without it a 65-minute Super Speed was said
+to fit a 145-minute Pflegeleicht with the same energy and heating.
 
 Dryers are left out: sensor drying makes energy and run time depend on the
 load.
@@ -21,8 +24,8 @@ from statistics import median
 from .model import CycleRecord
 from .phases import Phase, label, segments, windows
 
-# A run fits when its energy and heating time are within this factor of the
-# median of the program's other runs.
+# A run fits when its energy, heating time and run time are within this
+# factor of the median of the program's other runs.
 MAX_FACTOR = 1.6
 # The program needs this many other runs to compare with, so that one odd run
 # among them cannot move the median.
@@ -45,14 +48,18 @@ def heating_s(cycle: CycleRecord) -> float:
     )
 
 
-def _features(cycle: CycleRecord, heating: dict[str, float]) -> tuple[float, float]:
-    return cycle.energy_wh, heating[cycle.id]
+Features = tuple[float, float, float]
 
 
-def _distance(f: tuple[float, float], others: list[tuple[float, float]]) -> float | None:
+def _features(cycle: CycleRecord, heating: dict[str, float]) -> Features:
+    return cycle.energy_wh, heating[cycle.id], cycle.duration()
+
+
+def _distance(f: Features, others: list[Features]) -> float | None:
     """Sum of |ln ratio| against the medians; None when a feature is far off."""
     total = 0.0
-    for value, ref in ((f[0], median(o[0] for o in others)), (f[1], median(o[1] for o in others))):
+    for i, value in enumerate(f):
+        ref = median(o[i] for o in others)
         if ref <= 0 and value <= 0:
             continue
         if ref <= 0 or value <= 0:

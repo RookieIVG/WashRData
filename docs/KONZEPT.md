@@ -1,6 +1,6 @@
 # WashRData: Konzept
 
-Stand: Version 0.2.19 (Programme und Erkennung), Dezember 2026.
+Stand: Version 0.2.20 (Programme und Erkennung), Dezember 2026.
 
 ## Ziel
 
@@ -153,13 +153,22 @@ Sicherheit) und der Leistungskurve als Textgrafik aus Blockzeichen (je Zeitabsch
 Leistung, auf die Spitze skaliert, mit Wurzelskala, damit der Motor neben der Heizung sichtbar bleibt).
 Wer ein Programm dort setzt oder ein erkanntes bestätigt, benennt den Zyklus von Hand. Ein neuer Name
 legt das Programm an. Die **Referenzen** eines Programms sind seine letzten fünf benannten, nicht
-unterbrochenen Zyklen. Von Hand benannte gehen vor.
+unterbrochenen Zyklen. Von Hand oder vom Gerät benannte gehen vor. Zeiten, die an den Referenzen gemessen
+werden (Heizende bis Ende, Kühldauer), kommen aus den letzten zehn: Sie kosten kaum Rechenzeit, und ihr
+Median hält dann auch einige falsch benannte oder abweichende Läufe aus. An einer echten Waschmaschine waren
+drei der fünf Referenzen von Pflegeleicht 30/40 solche Läufe, die Restzeit lag dadurch rund 25 Minuten zu
+kurz; mit zehn liegt sie bei den regulären Läufen innerhalb weniger Minuten
+(`tests/fixtures/washer_odd_references.json`). Beim Geschirrspüler bleiben es fünf, weil dort die
+Heizgruppen nach ihrer Nummer verglichen werden und Varianten mit mehr oder weniger Gruppen einander sonst
+überstimmen.
 
-**Plausibilität (Waschmaschine).** Läufe eines Programms brauchen etwa gleich viel Energie und heizen
-etwa gleich lang; die Zulauftemperatur verschiebt beides um höchstens ein Viertel. Weicht ein benannter
-Lauf bei Energie oder Heizdauer um mehr als das 1,6-Fache vom Median der übrigen Läufe ab (mindestens
-drei), zeigt die App bei ihm einen Hinweis „Passt nicht zu den anderen Läufen von …“ und nennt das
-Programm, zu dem er besser passt (mindestens zwei Läufe). Ein falsch benannter Lauf verdirbt Referenzen
+**Plausibilität (Waschmaschine).** Läufe eines Programms brauchen etwa gleich viel Energie, heizen
+etwa gleich lang und laufen etwa gleich lang; die Zulauftemperatur verschiebt Energie und Heizdauer um
+höchstens ein Viertel. Weicht ein benannter Lauf bei Energie, Heizdauer oder Laufzeit um mehr als das
+1,6-Fache vom Median der übrigen Läufe ab (mindestens drei), zeigt die App bei ihm einen Hinweis „Passt nicht zu den anderen Läufen von …“ und nennt das
+Programm, zu dem er besser passt (mindestens zwei Läufe). Ohne die Laufzeit wurde für einen
+65-Minuten-Lauf „Super Speed 40“ mit kurzem Heizen ein 145 Minuten langes Pflegeleicht vorgeschlagen,
+jetzt Super Speed 30 (`tests/fixtures/washer_short_heating.json`). Ein falsch benannter Lauf verdirbt Referenzen
 und Restzeit. Trockner sind ausgenommen, weil Feuchtesensoren Energie und Dauer von der Beladung
 abhängig machen.
 
@@ -280,11 +289,15 @@ am meldenden Wärmepumpentrockner 27 bis 154 Minuten, die Restzeit aus den Refer
 26 Minuten daneben. Die Kühlphase am Ende ist dagegen gleichförmig: Die Heizung ist aus, die Trommel
 dreht mit einem Bruchteil der Trockenleistung, 15 bis 25 Minuten lang. Mit `sensor_drying` (Preset
 Trockner) zeigt `engine/drying.py` deshalb während des Trocknens keine Restzeit (`phase: drying`, im Panel
-„trocknet, das Ende hängt von der Feuchte ab“) und ab der Kühlphase (mindestens 4 Minuten in Folge
-höchstens 40 % der Trockenleistung, bis zum aktuellen Ende) die mittlere Kühldauer der Referenzen
+„trocknet, das Ende hängt von der Feuchte ab“) und ab der Kühlphase (mindestens 5 Minuten in Folge
+höchstens 40 % der Trockenleistung, bis zum aktuellen Ende, im Mittel aber mindestens 10 %, weil die
+Trommel dreht) die mittlere Kühldauer der Referenzen
 abzüglich der schon gekühlten Zeit (`phase: cooling`). An den echten Läufen liegt diese Restzeit im
 Schnitt etwa 6 Minuten daneben, rund 15 Minuten vor dem Ende. Die Auswertung misst beim Trockner die
-Restzeit deshalb ab Beginn der Kühlphase statt bei 25/50/75 %.
+Restzeit deshalb ab Beginn der Kühlphase statt bei 25/50/75 %. Keine Kühlphase sind ein Stillstand mit
+offener Tür (10 Minuten bei 2 W, die Restzeit lag dort zwei Stunden zu kurz) und kurze Absenkungen auf
+Kühlleistung zwischen zwei Heizphasen (bis zu 4 Minuten), beide an echten Läufen gefunden
+(`tests/fixtures/dryer_pauses.json`).
 
 **Geschirrspüler.** An einem echten Gerät gefunden (`tests/fixtures/dishwasher.json`, vier Eco 50, ein
 Quick 65, mit der Fertig-Meldung des Geräts zum Vergleich): aus 1 W, eingeschaltet 3–4 W, Pumpe 20–50 W,
@@ -446,6 +459,7 @@ und `remaining_min`.
 | **0.2.17** | Läufe aus dem Verlauf importieren (Optionen): findet frühere Läufe im Recorder-Verlauf des Leistungssensors, z. B. von vor der Einrichtung eines Geräts; schon gespeicherte werden übersprungen. Getestet an echten Geschirrspüler-Läufen und mit dem Recorder von Home Assistant |
 | **0.2.18** | Programm vom Gerät: Eine Entität, in der das Gerät sein Programm selbst meldet (z. B. das aktive Programm von Home Connect), benennt Läufe automatisch, mit lesbarem Namen („Eco 50“); Restzeit und Phasen kommen damit vom ersten Lauf an aus den richtigen Referenzen. Gilt auch beim Import aus dem Verlauf. Von Hand gesetzte Namen gehen vor |
 | **0.2.19** | Import aus dem Verlauf benennt auch schon gespeicherte Läufe mit dem Programm vom Gerät: Wer die Programm-Entität erst nach einem Import einstellt, importiert einfach noch einmal. Die Meldung nennt importierte und benannte Läufe |
+| **0.2.20** | Restzeit der Waschmaschine und des Trockners aus den letzten zehn statt fünf Läufen eines Programms: Einzelne falsch benannte oder abweichende Läufe verfälschen sie nicht mehr (an echten Läufen ~7 statt ~13 min daneben). Plausibilitätsprüfung vergleicht auch die Laufzeit und schlägt kein Programm mehr vor, das doppelt so lange dauert. Trockner: Ein Stillstand mit offener Tür oder eine kurze Absenkung zwischen zwei Heizphasen gilt nicht mehr als Kühlphase |
 | **0.2.x** | Kalibrierung der Schwellen an echten Kurven aus Diagnose-Dateien (Testkorpus, Leave-one-out-Messung) |
 | **0.3 Zusatzsensoren und Benachrichtigungen** | Türkontakt (Ende bestätigen, Erinnerung „Wäsche noch drin“), Vibrationssensor (Pause oder Ende unterscheiden, Leistung allein reicht dafür nicht immer), Wasserzähler; Blueprints für Benachrichtigungen, Vorwarnung vor dem Ende |
 | **0.4 Kosten und Tarife** | Kosten pro Zyklus mit fester oder dynamischer Preis-Entität (Tibber, Nordpool, EPEX); Empfehlung für die günstigste Startzeit: Programmprofil mal Preiskurve; Startzeit nach PV-Prognose (Forecast.Solar, Solcast) |

@@ -7,11 +7,13 @@ dryer heats. The cooling phase at the end lasts about the same every time.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
-from engine import PRESETS, DeviceType, LabelSource, Tracker
+from engine import PRESETS, CycleRecord, DeviceType, LabelSource, Tracker
 from engine.drying import cooling_start, cooling_time
 from engine.evaluation import evaluate
 from engine.matching import resample
@@ -92,3 +94,20 @@ def test_dryer_phases_are_drying_then_cooling() -> None:
         segs = cycle_segments(cycle, sensor_drying=True)
         assert [s.phase for s in segs] == [Phase.DRYING, Phase.COOLING]
         assert segs[1].end_s == pytest.approx(cycle.duration())
+
+
+PAUSES_FIXTURE = Path(__file__).parent.parent / "fixtures" / "dryer_pauses.json"
+PAUSES = [CycleRecord.from_dict(c) for c in json.loads(PAUSES_FIXTURE.read_text())["cycles"]]
+
+
+@pytest.mark.parametrize("cycle", PAUSES, ids=["door_open", "heating_dip"])
+def test_a_pause_is_not_cooling(cycle: CycleRecord) -> None:
+    """Standing still with the door open (2 W for 10 minutes), or dipping to
+    cooling power for 4 minutes between heating, showed a remaining time far
+    too short; only the real cooling at the end counts."""
+    watts = resample(cycle.trace, cycle.duration())
+    start = cooling_start(watts)
+    assert start is not None
+    assert 10 <= len(watts) - start <= 30
+    for k in range(10, start - 1):
+        assert cooling_start(watts[:k]) is None, k

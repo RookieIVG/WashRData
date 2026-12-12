@@ -19,8 +19,11 @@ from .model import CycleRecord
 
 # Cooling: at most this share of the drying power ...
 COOLING_SHARE = 0.4
-# ... for this many minutes in a row (between heating bursts it dips for up to three).
-COOLING_MINUTES = 4
+# ... but the drum still turns: at least this share on average (real runs
+# cool at 0.2-0.35; with the door open the power falls to 1-2 W) ...
+COOLING_FLOOR_SHARE = 0.1
+# ... for this many minutes in a row (between heating bursts it dips for up to four).
+COOLING_MINUTES = 5
 # The drying power is the median of the minutes above this share of the peak.
 DRYING_SHARE = 0.5
 
@@ -29,7 +32,8 @@ def cooling_start(watts: Sequence[float]) -> int | None:
     """First minute of the final cooling phase, None while the dryer still heats.
 
     The phase must last to the end of the curve: a dip followed by heating
-    again is a pause, not cooling.
+    again is a pause, not cooling. A dryer standing still (door open) is not
+    cooling either.
     """
     if not watts:
         return None
@@ -37,11 +41,13 @@ def cooling_start(watts: Sequence[float]) -> int | None:
     drying = [w for w in watts if w >= DRYING_SHARE * peak]
     if not drying:
         return None
-    limit = COOLING_SHARE * median(drying)
+    level = median(drying)
     start = len(watts)
-    while start > 0 and watts[start - 1] <= limit:
+    while start > 0 and watts[start - 1] <= COOLING_SHARE * level:
         start -= 1
     if len(watts) - start < COOLING_MINUTES or start == 0:
+        return None
+    if median(watts[start:]) < COOLING_FLOOR_SHARE * level:
         return None
     return start
 

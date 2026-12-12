@@ -23,6 +23,10 @@ from .model import TRUSTED_SOURCES, CycleRecord
 from .phases import heating_to_end, label, remaining_after_heating, windows
 
 REFS_PER_PROGRAM = 5
+# Times measured on references (heating to end, cooling) are cheap, and a
+# median over more runs outlasts a few odd or mislabelled ones (on a real
+# washer, three of five references off by 25 to 70 minutes).
+TIMING_REFS_PER_PROGRAM = 10
 # Thresholds the evaluation compares, as confidences.
 THRESHOLDS = tuple(round(0.15 + 0.05 * i, 2) for i in range(14))
 # Remaining time is judged at these shares of the cycle.
@@ -36,15 +40,18 @@ MIN_SHOW, MIN_AUTO = 0.15, 0.4
 
 
 def select_references(
-    cycles: list[CycleRecord], programs: list[str], exclude: str | None = None
+    cycles: list[CycleRecord],
+    programs: list[str],
+    exclude: str | None = None,
+    limit: int = REFS_PER_PROGRAM,
 ) -> dict[str, list[CycleRecord]]:
-    """The most recent labelled, complete cycles of each program, manual labels first."""
+    """The most recent labelled, complete cycles of each program, trusted labels first."""
     refs: dict[str, list[CycleRecord]] = {}
     for program in programs:
         labelled = [c for c in cycles if c.program == program and not c.interrupted and c.id != exclude]
         labelled.sort(key=lambda c: (c.program_source in TRUSTED_SOURCES, c.start), reverse=True)
         if labelled:
-            refs[program] = labelled[:REFS_PER_PROGRAM]
+            refs[program] = labelled[:limit]
     return refs
 
 
@@ -144,6 +151,7 @@ def evaluate_cycle(
     references: dict[str, list[CycleRecord]],
     sensor_drying: bool = False,
     dishwasher: bool = False,
+    timing: dict[str, list[CycleRecord]] | None = None,
 ) -> CycleEvaluation | None:
     """Replay one finished cycle; None without any usable reference.
 
@@ -159,12 +167,12 @@ def evaluate_cycle(
     running = replace(cycle, end=None)
     duration = cycle.duration()
     # Dryers: remaining time only from the cooling phase, as live (engine/drying.py).
-    cooling = [t for c in references.get(cycle.program, []) if (t := cooling_time(c)) is not None]
+    # Times from more references than the curves, as live (`timing`).
+    timed = (references if timing is None else timing).get(cycle.program, [])
+    cooling = [t for c in timed if (t := cooling_time(c)) is not None]
     groups = [heat_ends(c) for c in references.get(cycle.program, [])] if dishwasher else []
     heating = (
-        []
-        if sensor_drying or dishwasher
-        else [t for c in references.get(cycle.program, []) if (t := heating_to_end(c)) is not None]
+        [] if sensor_drying or dishwasher else [t for c in timed if (t := heating_to_end(c)) is not None]
     )
     minutes: list[Minute] = []
     for k in range(MIN_POINTS, int(duration // STEP_S) + 1):
@@ -265,7 +273,11 @@ def evaluate(
         if c.program and not c.interrupted
         if (
             e := evaluate_cycle(
-                c, select_references(cycles, programs, exclude=c.id), sensor_drying, dishwasher
+                c,
+                select_references(cycles, programs, exclude=c.id),
+                sensor_drying,
+                dishwasher,
+                select_references(cycles, programs, exclude=c.id, limit=TIMING_REFS_PER_PROGRAM),
             )
         )
         is not None
